@@ -1,0 +1,13 @@
+**/obj/
+**/bin/
+package*/
+*.cfg
+*.log
+*.dll
+*.exe
+*.zip
+*.pdb
+*.props
+*.mp3
+*.wav
+*.ogg

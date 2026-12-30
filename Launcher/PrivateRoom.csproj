@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0-windows</TargetFramework><UseWindowsForms>true</UseWindowsForms><OutputType>WinExe</OutputType><RollForward>Major</RollForward></PropertyGroup><ItemGroup><Compile Include="../Wire.cs"/><Compile Include="../Extra.cs"/><Compile Include="../Shared/BinaryWire.cs"/><EmbeddedResource Include="../CustomMusic-MIT.txt" LogicalName="MusicLicense"/></ItemGroup></Project>
+
+
