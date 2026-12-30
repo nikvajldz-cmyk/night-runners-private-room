@@ -13,6 +13,16 @@ class RoadLab{
  Tick();
  void Check(bool ok){Console.WriteLine(b.World?.Compatible);if(!ok)throw new Exception("mismatch");}
  Check(b.World?.Compatible is {Visual:true,Audio:true,Free:true,Preset:3,Track:{Seconds:12}});
+ // Each opt-in is independent. No stream should survive withdrawal.
+ a.Ctl=new Control(Weather:1,Power:75); a.Options=a.Options with {Climate=true,Track=new Song(h,42,true)};
+ b.Options=b.Options with {Visual=false,Climate=true};Tick();
+ Check(b.World?.Compatible is {Visual:false,Preset:-1,Climate:1,Strength:75,Audio:true,Track:{Seconds:42,Pause:true}});
+ b.Options=b.Options with {Visual=true,Audio=false,Climate=false};Tick();
+ Check(b.World?.Compatible is {Visual:true,Preset:3,Climate:-1,Audio:false,Track:null});
+ b.Options=a.Options; a.Options=a.Options with {Visual=false,Audio=false,Climate=false};Tick();
+ Check(b.World?.Compatible is {Visual:false,Audio:false,Climate:-1,Track:null});
+ a.Options=b.Options;Tick();
+ Check(b.World?.Compatible is {Visual:true,Audio:true,Climate:1,Strength:75,Track:{Seconds:42,Pause:true}});
  b.Options=new Features(d,d,d,true,true,true);Tick();Check(b.World?.Compatible is {Visual:false,Audio:false,Free:false,Track:null}&&a.World?.Compatible?.Free==false);
  var stamp=new string('A',80);
  a.Options=new Features(Mod:stamp,Count:1);
