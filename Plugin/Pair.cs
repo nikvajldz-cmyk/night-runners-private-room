@@ -26,7 +26,7 @@ public partial class Bridge{
   if(book?.Joint==null||link.Silence>1200){pairState=null;promptHandle=IntPtr.Zero;raceKey="";proposing=false;return;}
   if(pairId!=book.Campaign){pairId=book.Campaign;previousWins=book.JointWins;raceKey=discarded="";pairState=null;proposing=false;promptHandle=IntPtr.Zero;}
   if(stageHost!=0&&stage?.Phase==4&&link.Race?.Contact==true&&book.Driver==link.Id&&nativeCar&&nativeCar.rigid&&!nativeCar.rigid.isKinematic&&book.Peer?.SeenRival==nativeId&&book.Peer?.Run?.Key==stage.Key&&now>=hitAfter&&link.Silence<300){
-   var peer=Array.Find(link.Players,x=>x.Id!=link.Id&&x.State.Zone==0);
+   var peer=Array.Find(link.Players,[Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp] (LocalRoom.Member x)=>x.Id!=link.Id&&x.State.Zone==0);
    if(peer!=null){
     var delta=Point(peer.Car)-offset-nativeCar.transform.position;
     var velocity=new Vector3(peer.Car.Vx,peer.Car.Vy,peer.Car.Vz);
@@ -136,7 +136,7 @@ public partial class Bridge{
    Label(195,p.Kind==2?"Инициатор покупает дом. Вкладчик оформляет долю в «Гаражи».":"Учитывается изменение баланса за заезд, включая другие поступления.");
    if(GUI.Button(new Rect(18,245,665,34),p.Choice==1?"Согласие отправлено":"Согласиться"))pairState=p with{Choice=1};
    if(agree&&sender&&GUI.Button(new Rect(18,291,665,34),"Предложить перевод в ¥")){
-    var peer=Array.Find(link.Players,m=>m.Id!=link.Id);
+    var peer=Array.Find(link.Players,[Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp] (LocalRoom.Member m)=>m.Id!=link.Id);
     if(peer!=null){try{RegisterContribution(p,peer.Nick,amount);}catch(Exception){Toast("Ошибка сохранения квитанции");return;}SendMoney(23,p.Key,peer.Id,amount);tab=7;selected=peer.Id;yenText="";}
    }
    Label(350,agree?"Согласовано. Подтвердите перевод отдельно.":"Ожидается согласие обоих.");

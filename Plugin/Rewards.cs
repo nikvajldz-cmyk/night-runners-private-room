@@ -10,7 +10,7 @@ public partial class Bridge{
  float reportUntil,sendUntil,guestUntil,checkPrize;
  float scanClaims;
  readonly System.Collections.Generic.HashSet<int> postponed=new();
- void RecoverPrize(StoryBook book,float now){
+ [Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp] void RecoverPrize(StoryBook book,float now){
   if(grantMask!=0||now<scanClaims||book.FinishKeys?.Length!=13||book.PrizeBits?.Length!=13||book.JointWins==0||link.State.Zone!=1023)return;
   scanClaims=now+3;
   for(int n=0;n<13;n++){

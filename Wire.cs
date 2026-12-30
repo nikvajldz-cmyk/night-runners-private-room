@@ -181,7 +181,7 @@ public sealed class Client:IDisposable{
     foreach(var id in new System.Collections.Generic.List<string>(Skins.Keys))if(!Array.Exists(Players,m=>m.Id==id))Skins.Remove(id);last=s.Seq;seen=Environment.TickCount64;
    }catch(Exception e)when(BinaryWire.Bad(e)){}
   }
-  if(Environment.TickCount64-seen>6000){Players=Array.Empty<Member>();Race=null;World=null;Cars=Array.Empty<Traffic>();Skins.Clear();}
+  if(Environment.TickCount64-seen>6000){Players=Array.Empty<Member>();Race=null;World=null;Access=null;Cars=Array.Empty<Traffic>();Crowd=null;Skins.Clear();}
  }
  int disposed;public void Dispose(){if(System.Threading.Interlocked.Exchange(ref disposed,1)!=0)return;try{Send(new(13,code,Id,++seq,null,true,nick,Apply:Apply));}catch(SocketException){}finally{udp.Dispose();}}
 }
@@ -190,8 +190,10 @@ public sealed class Client:IDisposable{
 public static class RoomLogin {
  public static int Port=>int.TryParse(Environment.GetEnvironmentVariable("NR_ROOM_PORT"),out var port)&&port>=1024&&port<=65535?port:36747;
  public static int Capacity=>int.TryParse(Environment.GetEnvironmentVariable("NR_ROOM_LIMIT"),out var v)&&v>=2&&v<=32?v:32;
- public static bool Address(string s)=>IPAddress.TryParse(s,out var ip)&&ip.AddressFamily==AddressFamily.InterNetwork&&ip.GetAddressBytes()[0]==26&&ip.ToString()==s;
+ public static string TestAddress=>Environment.GetEnvironmentVariable("NR_ROOM_TEST_IP") is string s&&s is "127.0.0.1" or "127.0.0.2"?s:"";
+ public static bool Address(string s)=>TestAddress!=""?s is "127.0.0.1" or "127.0.0.2":IPAddress.TryParse(s,out var ip)&&ip.AddressFamily==AddressFamily.InterNetwork&&ip.GetAddressBytes()[0]==26&&ip.ToString()==s;
  public static string[] Detect(){
+  if(TestAddress!="")return new[]{TestAddress};
   var list=new System.Collections.Generic.SortedSet<string>(StringComparer.Ordinal);
   foreach(var nic in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()){
    if(nic.OperationalStatus!=System.Net.NetworkInformation.OperationalStatus.Up||!(nic.Name+" "+nic.Description).Contains("Radmin",StringComparison.OrdinalIgnoreCase))continue;

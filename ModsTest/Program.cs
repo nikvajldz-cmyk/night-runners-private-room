@@ -21,6 +21,15 @@ class ModTest {
   Check(music.Add(1,new[]{wave}).added==1&&music.Tracks(1).Length==2&&music.Tracks(1).Any(f=>Mods.Hash(f)==original));
   File.WriteAllText(wave,new string('z',66));Check(music.Add(1,new[]{wave}).rejected==1);
   Console.WriteLine("PASS Music 9 folders, persistence, collision, duplicate, malformed file");
+  var swap=Path.Combine(lab,"switch");
+  var target=Path.Combine(swap,"Profiles","Room","PrivateRoom");Directory.CreateDirectory(target);
+  File.WriteAllText(Path.Combine(target,"NR.PrivateRoom.dll"),"fixture");
+  var active=Path.Combine(swap,"BepInEx","plugins");Directory.CreateDirectory(active);File.WriteAllText(Path.Combine(active,"original"),"original");
+  try{Mods.WithRoom(swap,()=>throw new ApplicationException("test"));throw new Exception("expected rollback");}catch(ApplicationException){}
+  Check(File.Exists(Path.Combine(active,"original"))&&Directory.Exists(target));
+  Mods.WithRoom(swap,()=>Check(Directory.Exists(Path.Combine(active,"PrivateRoom"))));
+  Check(File.ReadAllText(Path.Combine(swap,"Profiles","Solo","original"))=="original");
+  Console.WriteLine("PASS Room activation and rollback on failed launch");
   var mods=new Mods(lab);Console.WriteLine(lab);
   foreach(var m in mods.Rows){Console.WriteLine(m.Id+" "+m.Version+" "+string.Join(",",m.Requires));m.On=true;}
   Check(mods.Rows.Count>0&&mods.Rows.All(x=>!Mods.Own.Contains(x.Id)));

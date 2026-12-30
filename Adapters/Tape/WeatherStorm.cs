@@ -38,7 +38,7 @@ internal sealed partial class HarunaWeather
             a[4]=camera.nearClipPlane;a[5]=camera.farClipPlane;
             a[6]=MathF.Tan(camera.fieldOfView*MathF.PI/360f);
             a[7]=t.right.y;a[8]=t.up.y;a[9]=t.forward.y;a[10]=wipePhase;
-            RainSpace(camera,cabin&&!dry,a);
+            RainSpace(camera,a);
         }
     }
     private AudioSource Bed(bool roof){

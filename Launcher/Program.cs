@@ -43,7 +43,7 @@ partial class PanelRoom:Form{
  if(audioLab!=null)root=audioLab;
  test=lab;Text="Private Room   /   3.4.7";ClientSize=new(670,710);Controls.Add(box);
  Choice(climate,"Сухо","Дождь","Снег");Choice(role,"Radmin · создать","Radmin · подключиться","Выделенный сервер");
- Choice(ip,lab?new[]{"127.0.0.1"}:new[]{"127.0.0.1"}.Concat(RoomLogin.Detect()).ToArray());if(ip.Items.Count==2)ip.SelectedIndex=1;
+ Choice(ip,lab?new[]{"127.0.0.1"}:RoomLogin.Detect());
  Choice(mode,"Только локальные настройки","Общий профиль с согласия игроков");
  Choice(preset,"Original","Handycam","Street VHS","Worn Tape","Camcorder","Night Trip","Midnight");
  Choice(coop,"Обычный МП","Кампания · 2 игрока");
@@ -72,10 +72,21 @@ partial class PanelRoom:Form{
   tape.CheckedChanged+=(_,_)=>RefreshModules();music.CheckedChanged+=(_,_)=>RefreshModules();spec.CheckedChanged+=(_,_)=>RefreshModules();
  }
  if(!lab||audioLab!=null){stock.CheckedChanged+=(_,_)=>Safe(SaveAudio);music.CheckedChanged+=(_,_)=>Safe(SaveAudio);}run.Click+=(_,_)=>Safe(StartServer);stop.Click+=(_,_)=>Safe(Stop);FormClosing+=(_,_)=>{if(!independent)Stop();};
- if(!lab)Shown+=(_,_)=>Safe(Attach);
+ if(!lab){
+  Shown+=(_,_)=>Safe(Attach);
+  var monitor=new System.Windows.Forms.Timer{Interval=1800};
+  monitor.Tick+=(_,_)=>Safe(()=>{
+   if(server!=null){if(server.HasExited){Stop();Say("Соединение с процессом сервера потеряно");}return;}
+   var options=RoomLogin.Detect();if(options.SequenceEqual(ip.Items.Cast<string>()))return;
+   var before=ip.Text;ip.Items.Clear();ip.Items.AddRange(options);
+   if(options.Length!=0)ip.SelectedIndex=Math.Max(0,Array.IndexOf(options,before));
+   if(before!=ip.Text){host.Text="";code.Clear();Say("Изменился адрес Radmin. Проверьте подключение.");}
+  });monitor.Start();FormClosed+=(_,_)=>monitor.Dispose();
+ }
  copy.Click+=(_,_)=>Safe(()=>{if(server?.HasExited==false&&code.Text.Length==12)Clipboard.SetText(RoomInvite.Link(ip.Text,code.Text,(int)port.Value,coop.SelectedIndex==1));});
  async System.Threading.Tasks.Task FindRooms(){
   if(!scan.Enabled||server!=null||IsDisposed)return;
+  if(!RoomLogin.Address(ip.Text)){Say("Включите Radmin VPN");return;}
   var selected=ip.Text;var udp=(int)port.Value;var manual=host.Text;
   try{
    using var browser=new RoomBrowser(selected,udp);scan.Enabled=false;
@@ -116,12 +127,20 @@ partial class PanelRoom:Form{
  if(!test&&music.Checked&&file!=Path.Combine(AppContext.BaseDirectory,"PrivateHost.exe"))Set("LIBRARY",new MusicFolders(root).Library);Set("MODS",inventory);Set("TAPE",tape.Checked?"1":"0");Set("VANILLA",!stock.Checked?"0":"1");Set("MUSIC",music.Checked?"1":"0");Set("SPEC",spec.Checked?"1":"0");foreach(string k in new[]{"FREE","AUDIO","VISUAL","WEATHER"})Set(k,mode.SelectedIndex.ToString());return p;
  }
  void StartServer(){
+ if(server!=null&&server.HasExited)Stop();
+ if(!test&&(!RoomLogin.Address(ip.Text)||!RoomLogin.Detect().Contains(ip.Text)))throw new Exception("Выберите активный адрес Radmin VPN");
  if(server?.HasExited==false||role.SelectedIndex!=2)throw new Exception("Выберите выделенный режим и остановите предыдущий сервер.");
- if(coop.SelectedIndex==1&&string.IsNullOrWhiteSpace(title.Text))throw new Exception("Задайте имя кампании");
+ if(string.IsNullOrWhiteSpace(title.Text))throw new Exception("Задайте имя сервера");
  var p=Info(Path.Combine(AppContext.BaseDirectory,"PrivateHost.exe"));p.Arguments=(test&&gameTest?"game ":"dedicated ")+ip.Text;p.RedirectStandardInput=p.RedirectStandardOutput=true;
  independent=!(test&&gameTest);if(independent)p.Environment["NR_ROOM_DETACH"]="1";
- server=Process.Start(p);role.Enabled=coop.Enabled=title.Enabled=false;var line=server.StandardOutput.ReadLineAsync();if(!line.Wait(4000)||line.Result?.StartsWith(ip.Text+":"+port.Value+" code ")!=true){Stop();throw new Exception("Не удалось открыть порт");}
- host.Text=ip.Text;code.Text=line.Result.Split(' ').Last();Say(title.Text+"  "+host.Text+"  UDP "+port.Value);ip.Enabled=port.Enabled=cap.Enabled=code.Enabled=false;
+ server=Process.Start(p);role.Enabled=coop.Enabled=title.Enabled=false;
+ var line=server.StandardOutput.ReadLineAsync();
+ if(!line.Wait(5000)||line.Result?.StartsWith(ip.Text+":"+port.Value+" code ")!=true){
+  if(server.WaitForExit(600))Stop();
+  else try{Stop();}catch(TimeoutException){Say("Сервер не подтвердил запуск. Проверьте его состояние.");}
+  throw new Exception("Сервер не запущен. Проверьте занятость UDP-порта и адрес.");
+ }
+ host.Enabled=false;host.Text=ip.Text;code.Text=line.Result.Split(' ').Last();Say(title.Text+"  "+host.Text+"  UDP "+port.Value);ip.Enabled=port.Enabled=cap.Enabled=code.Enabled=false;
  if(independent)PushProfile();
  if(independent)Say("Сервер продолжит работу после закрытия окна. Для завершения нажмите Остановить.");else if(!test)Watch(server);
  }
@@ -129,14 +148,17 @@ partial class PanelRoom:Form{
  try{while(await proc.StandardOutput.ReadLineAsync() is string line && proc==server&&!IsDisposed)Say(line);}
  catch(Exception e)when(e is IOException or InvalidOperationException){}
  }
- void Stop(){if(server==null)return;if(!server.HasExited){if(independent){Contact(server,"stop");}else server.StandardInput.Close();if(!server.WaitForExit(2500)){Say("Сервер завершает работу");return;}}server.Dispose();server=null;role.Enabled=coop.Enabled=title.Enabled=true;ip.Enabled=port.Enabled=cap.Enabled=code.Enabled=true;cap.Enabled=coop.SelectedIndex==0;code.Clear();Say("Сервер остановлен");}
+ void Stop(){if(server==null)return;if(!server.HasExited){if(independent){Contact(server,"stop");}else server.StandardInput.Close();if(!server.WaitForExit(2500)){Say("Сервер завершает работу");return;}}server.Dispose();server=null;host.Enabled=true;role.Enabled=coop.Enabled=title.Enabled=true;ip.Enabled=port.Enabled=cap.Enabled=code.Enabled=true;cap.Enabled=coop.SelectedIndex==0;code.Clear();Say("Сервер остановлен");}
+ internal Action<ProcessStartInfo> StartGame=p=>{using var launched=Process.Start(p)??throw new IOException("Не удалось запустить игру");};
  void Launch(bool offline){
  if(!test)SaveAudio();
  if(!offline){
+ if(role.SelectedIndex==2&&(server==null||server.HasExited))throw new Exception("Сначала поднимите выделенный сервер");
+ if(!RoomLogin.Detect().Contains(ip.Text))throw new Exception("Адрес изменился. Проверьте Radmin VPN");
  if(!RoomLogin.Address(ip.Text)||!Member.Valid(nick.Text))throw new Exception("Для игры выберите Radmin и корректный ник.");
  if(role.SelectedIndex!=0){var err=RoomLogin.Error(nick.Text,host.Text,code.Text,ip.Text);if(err!="")throw new Exception(err);}
  }
- string script=Path.Combine(root,"Start-347.ps1");
+
  if(!offline&&coop.SelectedIndex==1&&role.SelectedIndex!=1&&string.IsNullOrWhiteSpace(title.Text))throw new Exception("Задайте имя кампании");
  if(Process.GetProcessesByName("NIGHT-RUNNERS PRIVATE ALPHA").Length!=0)throw new Exception("Игра уже работает");
  var path=Path.Combine(root,"BepInEx","plugins","PrivateRoom");
@@ -160,11 +182,12 @@ partial class PanelRoom:Form{
  }
  var ver=System.Reflection.AssemblyName.GetAssemblyName(dll).Version;
  Say(item.Item1+" "+ver+" "+Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(dll))).Substring(0,12));}
- if(!File.Exists(script)){
- if(!File.Exists(Path.Combine(root,"BepInEx","plugins","PrivateRoom","NR.PrivateRoom.dll")))throw new Exception("Профиль Room не активен");
- var direct=Info(Path.Combine(root,"NIGHT-RUNNERS PRIVATE ALPHA.exe"));direct.Environment["NR_ROOM_SOLO"]=offline?"1":"0";direct.ArgumentList.Add("--doorstop-target-assembly");direct.ArgumentList.Add(Path.Combine(root,"BepInEx","core","BepInEx.Unity.IL2CPP.dll"));direct.ArgumentList.Add("-force-d3d11");Process.Start(direct);return;
- }
- var p=Info("powershell.exe");p.Environment["NR_ROOM_SOLO"]=offline?"1":"0";foreach(var v in new[]{"-NoProfile","-File",script,"-Mode","Room"})p.ArgumentList.Add(v);Process.Start(p);Say("Запуск профиля Room");
+ string executable=Path.Combine(root,"NIGHT-RUNNERS PRIVATE ALPHA.exe");
+ string loader=Path.Combine(root,"BepInEx","core","BepInEx.Unity.IL2CPP.dll");
+ foreach(var f in new[]{executable,loader,Path.Combine(root,"BepInEx","interop","Assembly-CSharp.dll")})if(!File.Exists(f))throw new FileNotFoundException("Не найден "+f);
+ var direct=Info(executable);direct.Environment["NR_ROOM_SOLO"]=offline?"1":"0";
+ direct.ArgumentList.Add("--doorstop-target-assembly");direct.ArgumentList.Add(loader);direct.ArgumentList.Add("-force-d3d11");
+ Mods.WithRoom(root,()=>StartGame(direct));Say(offline?"Запуск одиночной игры":"Запуск профиля Room");
  }
  [STAThread]static void Main(string[] args){
  Application.EnableVisualStyles();bool test=args.Contains("--test");using var f=new PanelRoom(test);
@@ -184,8 +207,16 @@ partial class PanelRoom:Form{
  if(f.port.Value!=40123||f.host.Text!="26.1.2.3"||f.coop.SelectedIndex!=1||f.code.Text!="012345ABCDEF")throw new Exception("invite");
  f.coop.SelectedIndex=0;f.code.Clear();f.role.SelectedIndex=2; f.port.Value=39747;
  if(args.Contains("--detached-probe")){f.port.Value=39751;f.StartServer();return;}
+ using(var busy=new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback,39747))){
+  bool refused=false;try{f.StartServer();}catch(Exception e)when(e.Message.StartsWith("Сервер не запущен")){refused=true;}
+  if(!refused||f.server!=null||!f.role.Enabled||!f.port.Enabled)throw new Exception("occupied port recovery");
+ }
+ if(RoomInvite.Read("26.1.2.3/012345ABCDEF/65536/M",out _,out _,out _,out _)||RoomLogin.Error("","26.1.2.3","BAD","26.1.2.4")=="")throw new Exception("validation");
  string key=Guid.NewGuid().ToString("N");f.title.Text="Lab"+key.Substring(0,6);
- using(var child=Process.Start(new ProcessStartInfo(Environment.ProcessPath,"--test --detached-probe"){UseShellExecute=false,CreateNoWindow=true})){
+ var probe=new ProcessStartInfo(Environment.ProcessPath){UseShellExecute=false,CreateNoWindow=true};
+ if(string.Equals(Path.GetFileNameWithoutExtension(Environment.ProcessPath),"dotnet",StringComparison.OrdinalIgnoreCase))probe.ArgumentList.Add(typeof(PanelRoom).Assembly.Location);
+ probe.ArgumentList.Add("--test");probe.ArgumentList.Add("--detached-probe");
+ using(var child=Process.Start(probe)){
   if(!child.WaitForExit(9000)||child.ExitCode!=0)throw new Exception("child launcher");
   f.Attach();if(f.server==null||f.port.Value!=39751)throw new Exception("independent process");
   try{

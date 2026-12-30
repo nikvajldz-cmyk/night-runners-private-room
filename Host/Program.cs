@@ -172,6 +172,12 @@ partial class Room:IDisposable{
   echo.Tick(point);
  }
  static void Main(string[] args){
+  if(args.Length!=2||args[0] is not ("dedicated" or "game")){RunMain(args);return;}
+  try{RunMain(args);}
+  catch(System.Net.Sockets.SocketException ex){Console.Error.WriteLine("UDP "+ex.SocketErrorCode);Environment.ExitCode=2;}
+  catch(Exception ex)when(ex is ArgumentException or IOException or InvalidDataException or UnauthorizedAccessException or FormatException or InvalidOperationException){Console.Error.WriteLine("Host: "+ex.GetType().Name);Environment.ExitCode=3;}
+ }
+ static void RunMain(string[] args){
   if(args.FirstOrDefault()=="ranks"){RankingTest();MoveTest();return;}if(args.FirstOrDefault()=="load"){LoadTest(16);LoadTest(32);return;}if(args.FirstOrDefault()=="test"){Test();return;}
   string key=Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(6));
   var file=Path.Combine(AppContext.BaseDirectory,"peers.txt");
@@ -198,9 +204,11 @@ partial class Room:IDisposable{
   }
   try{room.ratings=new Ratings(Path.Combine(AppContext.BaseDirectory,"Rankings"),(dedicated?"D":"L")+"|"+room.Port+"|"+(room.journey==null?"MP":"COOP")+"|"+(Environment.GetEnvironmentVariable("NR_ROOM_TITLE")??"Haruna"));}catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or InvalidDataException){Console.Error.WriteLine("Rankings unavailable");}
   if(from!=null){if(!room.allowed.Contains(from)||from.Equals(room.local))throw new ArgumentException("Source not allowed");room.upstream=from;}
-  Console.WriteLine($"{room.local}:{room.Port} code {key}");
+
   bool independent=dedicated&&Environment.GetEnvironmentVariable("NR_ROOM_DETACH")=="1";
-  if(independent){Console.SetOut(TextWriter.Null);room.ControlHost(key);}
+  if(independent)room.ControlHost(key);
+  Console.WriteLine($"{room.local}:{room.Port} code {key}");
+  if(independent)Console.SetOut(TextWriter.Null);
   var stop=embedded&&!independent?System.Threading.Tasks.Task.Run(()=>Console.ReadLine()):null;
   int n=-1;long poll=0;string previous=null;
   while(!room.quitHost&&(stop==null||!stop.IsCompleted)){

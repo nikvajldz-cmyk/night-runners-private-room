@@ -25,7 +25,7 @@ partial class PanelRoom{
     role.SelectedIndex=2;coop.SelectedIndex=int.Parse(s[4]);title.Text=s[5];
     if(!ip.Items.Contains(s[0]))ip.Items.Add(s[0]);ip.SelectedItem=s[0];host.Text=s[0];port.Value=udp;cap.Value=size;code.Text=s[2];
     server=p;independent=true;
-    role.Enabled=coop.Enabled=title.Enabled=ip.Enabled=port.Enabled=cap.Enabled=code.Enabled=false;
+    host.Enabled=role.Enabled=coop.Enabled=title.Enabled=ip.Enabled=port.Enabled=cap.Enabled=code.Enabled=false;
     Say("Выделенный сервер работает • "+s[0]+" UDP "+udp);return;
    }catch(Exception e)when(e is IOException or TimeoutException or OperationCanceledException or InvalidOperationException or System.ComponentModel.Win32Exception){}
    finally{if(server!=p)p.Dispose();}

@@ -122,7 +122,7 @@ public partial class Bridge{
   if(link.State.Zone!=1023||!SameGarage()){berthValid=false;if(shell!=null)ClearGarageShell();return;}
   if(Time.realtimeSinceStartup<nextShell)return;
   nextShell=Time.realtimeSinceStartup+.5f;
-  var other=Array.Find(link.Players,m=>m.Id!=link.Id&&m.State.Zone==1023&&m.Model>0);
+  var other=Array.Find(link.Players,[Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp] (LocalRoom.Member m)=>m.Id!=link.Id&&m.State.Zone==1023&&m.Model>0);
   if(other==null||ghosts.ContainsKey(other.Id)||!LocateBerth(car)){ClearGarageShell();return;}
   link.Skins.TryGetValue(other.Id,out var paintSkin);
   if(paintSkin?.Model!=other.Model||paintSkin?.Version!=other.Revision)paintSkin=null;

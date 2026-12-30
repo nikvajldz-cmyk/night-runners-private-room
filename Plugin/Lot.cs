@@ -33,7 +33,7 @@ public partial class Bridge{
  void TickLot(){
   link.Outgoing=null;
   if(Time.realtimeSinceStartup<lotRetry)return;var w=link.World;
-  if(w==null||Array.Exists(link.Players,m=>m.Id==link.Id&&m.State.Zone!=link.State.Zone)||link.State.Zone==1024||string.IsNullOrEmpty(w.TrafficOwner)){RestoreLot();return;}
+  if(w==null||Array.Exists(link.Players,[Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp] (LocalRoom.Member m)=>m.Id==link.Id&&m.State.Zone!=link.State.Zone)||link.State.Zone==1024||string.IsNullOrEmpty(w.TrafficOwner)){RestoreLot();return;}
   if(lotZone!=link.State.Zone||lotOwner!=w.TrafficOwner){RestoreLot();lotZone=link.State.Zone;lotOwner=w.TrafficOwner;}
   if(Time.realtimeSinceStartup<lotAt){if(lotOwner==link.Id)link.Outgoing=lotSnapshot;return;}
   lotAt=Time.realtimeSinceStartup+.32f;
@@ -45,7 +45,7 @@ public partial class Bridge{
     if((v.transform.position-source.position).sqrMagnitude<10000)cars.Add(v);
    }
    if(lotOwner==link.Id){
-    lotSnapshot=link.Outgoing=cars.OrderBy(v=>(v.transform.position-source.position).sqrMagnitude).Take(48).Select(v=>{
+    lotSnapshot=link.Outgoing=cars.OrderBy(v=>(v.transform.position-source.position).sqrMagnitude).Take(48).Select([Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp] (TrafficParkedCar v)=>{
      var p=v.transform.position+offset;var r=v.transform.eulerAngles;
      return new Traffic(v.GetInstanceID(),0,0,0,0,0,new LocalRoom.Pose(p.x,p.y,p.z,r.y,r.x,r.z,Environment.TickCount64),v.PoolEntryId);
     }).ToArray();

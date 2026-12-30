@@ -84,7 +84,7 @@ public partial class Bridge{
   }
   bool invite=link.Race.Goal!=null&&link.Race.Results.Length==0;
   if(invite&&(!hadInvite||lastRound!=link.Race.Round)&&!link.Race.Owner&&(string.IsNullOrEmpty(link.Race.Rival)||link.Race.Rival==link.Id))PhoneNote("Private Room","F4 > Race > Ready / Decline "+link.World.Route);
-  var result=link.Race.Results.FirstOrDefault(x=>x.Id==link.Id);
+  var result=link.Race.Results.FirstOrDefault([Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp] (LocalRoom.Result x)=>x.Id==link.Id);
   if(result!=null&&result.Ms!=-2&&link.Race.EventId!=""&&lastResult!=link.Race.EventId){
    lastResult=link.Race.EventId;PhoneNote("Private Room",result.Ms<0?"DNF":("Finish "+(result.Ms*.001f).ToString("F3")+" s"));
   }

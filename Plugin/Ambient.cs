@@ -16,7 +16,7 @@ public partial class Bridge{
   short Temp(float f)=>(short)(float.IsFinite(f)?Math.Clamp(f,-100,500):0);
   var d=v.carData;
   link.State=link.State with {Oil=Temp(v.engineHeatOil),Water=Temp(v.engineHeatWater),Tyre=d!=null?Temp(d.tire_temp):(short)0,Health=d!=null&&d.carEngine!=null?(short)Math.Clamp(d.carEngine.engineHealth*100f,0,10000):(short)0};
-  var m=Array.Find(link.Players,x=>x.Id==link.Id);
+  var m=Array.Find(link.Players,[Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp] (LocalRoom.Member x)=>x.Id==link.Id);
   float loss=link.Race?.Contact==true&&link.State.Zone==0&&link.Silence<900&&m!=null?Wear.From(m.Damage).Derate(v.engineHeatWater,Math.Abs(v.currentGear),Math.Abs(v.speed)):0;
   if(loss!=lastLoss){Debug.Log($"PrivateRoom power loss={loss} torque={v.engineTorque}");}if(motor!=v||loss==0)RestorePower();lastLoss=loss;
   if(loss<=0)return;

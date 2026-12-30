@@ -39,7 +39,7 @@ partial class Room {
   waiting[ip]=w with {Seen=now};Tell(1);
  }
  AccessList Moderate(Request r,IPEndPoint ep,long now){
-  if(!single||!ep.Address.Equals(local))return null;
+  if(!single||(!ep.Address.Equals(local)&&r.Id!=leader))return null;
   if(r.Serial>decisions.GetValueOrDefault(r.Id)){
    decisions[r.Id]=r.Serial;
    var target=r.Ctl?.Target;
@@ -53,7 +53,7 @@ partial class Room {
    }
    if(r.Action==18){
     var ip=accepted.FirstOrDefault(x=>x.Value.Token==target).Key;
-    if(ip!=null){
+    if(ip!=null&&!ep.Address.Equals(ip)){
      accepted.Remove(ip);blocked[ip]=now+30000;
      foreach(var id in peers.Where(x=>x.Value.port.Address.Equals(ip)).Select(x=>x.Key).ToArray())peers.Remove(id);
     }
@@ -87,6 +87,11 @@ partial class Room {
   if(guest.World==null||server.Count!=3||host.Access.Approved.Length!=1||guest.Access!=null)throw new Exception("accept");
   server.SetPeers(new[]{c});Step();
   if(guest.World==null||server.Count!=3)throw new Exception("approval lost on reload");
+  host.Ctl=new Control(Target:other.Id);host.Command(12);Step();
+  if(server.leader!=other.Id||other.Access==null||guest.Access!=null)throw new Exception("transferred approvals");
+  other.Ctl=new Control(Target:host.Id);other.Command(12);Step();
+  if(server.leader!=host.Id||other.Access!=null)throw new Exception("returned approvals");
+  Console.WriteLine("PASS F4 approvals follow leader handoff");
   Decide(host,18);if(server.Count!=2||guest.Admission!=2)throw new Exception("revoke");
   server.blocked.Clear();Step();
   guest.Dispose();Thread.Sleep(20);server.Pump();

@@ -102,6 +102,19 @@ sealed class Mods {
   return "";
  }
  static void Idle(){if(Process.GetProcessesByName("NIGHT-RUNNERS PRIVATE ALPHA").Length!=0)throw new IOException("Сначала закройте игру");}
+ public static void WithRoom(string root,Action launch){
+  Idle();
+  var active=Path.Combine(root,"BepInEx","plugins");
+  var room=Path.Combine(root,"Profiles","Room");var solo=Path.Combine(root,"Profiles","Solo");
+  foreach(var d in new[]{active,room,solo})Guard(d);
+  bool Has(string dir)=>File.Exists(Path.Combine(dir,"PrivateRoom","NR.PrivateRoom.dll"));
+  if(Has(active)&&Has(room))throw new IOException("Найдены два профиля Room. Уберите дубликат в резерв.");
+  if(Has(active)){launch();return;}
+  if(!Has(room)||Directory.Exists(solo)||!Directory.Exists(active))throw new IOException("Конфликт профилей Room и Solo");
+  Directory.Move(active,solo);
+  try{Directory.Move(room,active);}catch{Directory.Move(solo,active);throw;}
+  try{launch();}catch{Directory.Move(active,room);Directory.Move(solo,active);throw;}
+ }
  public void Apply(bool tape,bool spec,bool music){
   Idle();if(!File.Exists(Path.Combine(Active,"PrivateRoom","NR.PrivateRoom.dll")))throw new IOException("Профиль Room не найден");
   foreach(var m in Rows){var why=Issue(m,tape,spec,music);if(why!="")throw new IOException(m.Name+": "+why);if(Hash(m.File)!=m.Hash)throw new IOException("Состав изменён. Откройте Mods заново.");}

@@ -36,7 +36,7 @@ public partial class Bridge{
   if(Time.realtimeSinceStartup>=yenUntil)armedYen="";
   Row(80,"Иены карьеры     •     Ваш баланс  ¥ "+(game?game.player_Money.ToString("N0"):"—"));
   if(slip==null){
-   var who=Array.Find(link.Players,x=>x.Id==selected&&x.Id!=link.Id);
+   var who=Array.Find(link.Players,[Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp] (LocalRoom.Member x)=>x.Id==selected&&x.Id!=link.Id);
    if(who==null){Row(352,w.PayError??yenStatus);Row(137,"Откройте Drivers и нажмите ¥ рядом с игроком");if(Btn(22,194,320,"Выбрать игрока"))tab=0;return;}
    Row(119,"Кому     "+who.Nick+"           Сумма     ¥ "+(yenText==""?"0":yenText));
    for(int i=0;i<10;i++)if(Btn(22+i%5*131,164+i/5*41,124,i.ToString())&&yenText.Length<8&&(i!=0||yenText!="")){yenText+=i;armedYen="";}

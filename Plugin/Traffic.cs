@@ -102,7 +102,7 @@ public partial class Bridge{
  }
  void UpdateTraffic(){
   var c=TrafficCoordinator.Instance;
-  if(link.World!=null&&Array.Exists(link.Players,m=>m.Id==link.Id&&m.State.Zone!=0)){chosen.Clear();RestoreTraffic();return;}
+  if(link.World!=null&&Array.Exists(link.Players,[Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp] (LocalRoom.Member m)=>m.Id==link.Id&&m.State.Zone!=0)){chosen.Clear();RestoreTraffic();return;}
   if(!c||!c.TrafficPool||link.World==null){RestoreTraffic();return;}
   if(trafficOwner!=link.World.TrafficOwner){RestoreTraffic();chosen.Clear();trafficOwner=link.World.TrafficOwner;}
   if(trafficOwner==link.Id){

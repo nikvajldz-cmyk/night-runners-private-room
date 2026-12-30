@@ -11,7 +11,7 @@ public partial class Bridge{
  int selectedHouse;
  [HideFromIl2Cpp] void HouseKeys(StoryBook book){
   if(book.Peer==null||!InCampaign||book.Funded==0)return;
-  var partner=Array.Find(link.Players,x=>x.Id!=link.Id);
+  var partner=Array.Find(link.Players,[Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp] (LocalRoom.Member x)=>x.Id!=link.Id);
   if(partner==null)return;
   var available=book.Funded&book.Peer.Houses&~book.Mine.Houses&4070;
   if(available==0)return;

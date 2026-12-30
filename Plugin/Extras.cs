@@ -22,7 +22,7 @@ public partial class Bridge{
  internal static string[] modKeys=(Environment.GetEnvironmentVariable("NR_ROOM_MODS")??"").Split(',',StringSplitOptions.RemoveEmptyEntries);
  readonly System.Collections.Generic.Dictionary<string,int> modResults=new();
  int modSlot;float nextMod;
- void CompareMods(Match match,float now){
+ [Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp] void CompareMods(Match match,float now){
   if(modKeys.Length==0)return;
   if(now>=nextMod){nextMod=now+1.4f;modSlot=(modSlot+1)%modKeys.Length;}
   if(match==null||match.Status<0||match.Status>3||!modKeys.Contains(match.Check))return;

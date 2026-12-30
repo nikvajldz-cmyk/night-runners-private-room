@@ -483,7 +483,7 @@ internal sealed partial class HarunaWeather : IDisposable
         precipitation = null;
         splashes=null;
         impactPoints=null;
-        glassCabin=null;glassCar=IntPtr.Zero;
+
         ruts=null;
         spray=null;
         mistPoints=null;

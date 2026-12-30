@@ -22,6 +22,7 @@ public partial class Bridge{
  }
  public void OnDestroy(){StopSpare();CloseMenu();StopSearch();StopOwn();}
  void StartOwn(){
+  if(ownHost!=null||firstLine!=null||connecting)return;
   editName=editName.Trim();
   if(!Member.Valid(editName)){hint="Введите ник из 1–16 букв, цифр, дефисов или подчёркиваний.";return;}
   RefreshIp();if(myIp=="")return;
@@ -38,6 +39,10 @@ public partial class Bridge{
    firstLine=ownHost.StandardOutput.ReadLineAsync();ownHost.BeginErrorReadLine();startAt=Time.realtimeSinceStartup;
   }catch(Exception){StopOwn();hint="Проверьте PrivateHost.exe и .NET 8 x64.";}
  }
+ static async System.Threading.Tasks.Task DrainHost(StreamReader output){
+  try{while(await output.ReadLineAsync().ConfigureAwait(false)!=null){}}
+  catch(Exception e)when(e is ObjectDisposedException or IOException){}
+ }
  void Browse(float now){
   if(firstLine!=null){
    if(firstLine.IsCompleted){
@@ -45,11 +50,11 @@ public partial class Bridge{
     firstLine=null;
     var parts=s?.Split(' ');
     if(parts?.Length==3&&parts[0]==myIp+":"+RoomLogin.Port&&parts[1]=="code"&&RoomLogin.Error(editName,myIp,parts[2],myIp)==""){
-     _=ownHost.StandardOutput.ReadToEndAsync();
+     _=DrainHost(ownHost.StandardOutput);
      editHost=myIp;editCode=parts[2];manual=true;SubmitLogin();
      if(!connecting)StopOwn();return;
     }
-    StopOwn();hint="Хост не запустился. Проверьте .NET 10 и порт UDP "+RoomLogin.Port+".";
+    StopOwn();hint="Хост не запустился. Проверьте .NET 8 и порт UDP "+RoomLogin.Port+".";
    }else if(now-startAt>12){StopOwn();hint="Истекло время запуска сервера.";}
    return;
   }

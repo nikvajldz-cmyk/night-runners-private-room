@@ -4,7 +4,7 @@ using BepInEx.Unity.IL2CPP;
 using UnityEngine;
 using PlanetJem.Multiplayer;
 using LocalRoom;
-[BepInPlugin("nr.privateroom","Private Room Preview","0.27.0")]
+[BepInPlugin("nr.privateroom","Private Room Preview","0.27.1")]
 public class Entry:BasePlugin{
  public override void Load(){
   AddComponent<RoomPluginReport>();
