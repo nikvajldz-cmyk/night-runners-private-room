@@ -16,7 +16,7 @@ partial class PanelRoom:Form{
  void PushProfile(){
   if(!independent||server==null||server.HasExited)throw new Exception("Сначала запустите выделенный сервер");
   Contact(server,"access",(byte)(46+accessMode.SelectedIndex));
-  if(!test&&!tape.Checked){Contact(server,"look",3);Say("Доступ обновлён. Общая графика выключена.");return;}
+  if(!test&&!tape.Checked){Contact(server,"look",3);Say("Доступ обновлён.");return;}
   Contact(server,"look",(byte)(mode.SelectedIndex==0?3:4+7*climate.SelectedIndex+preset.SelectedIndex));
   Say(mode.SelectedIndex==0?"Управление возвращено игрокам":"Профиль отправлен согласившимся участникам");
  }
@@ -66,7 +66,7 @@ partial class PanelRoom:Form{
    }
    preset.Parent.Visible=tape.Checked;track.Parent.Visible=music.Checked;
    mode.Parent.Visible=tape.Checked||music.Checked||spec.Checked;
-   tape.Parent.Visible=tape.Visible||music.Visible||spec.Visible;
+   tape.Parent.Visible=true;
   }
   Shown+=(_,_)=>RefreshModules();
   tape.CheckedChanged+=(_,_)=>RefreshModules();music.CheckedChanged+=(_,_)=>RefreshModules();spec.CheckedChanged+=(_,_)=>RefreshModules();
