@@ -117,8 +117,8 @@ partial class Room:IDisposable{
 
    sprint.league.Join(r.Id,single?ep.Address.ToString():r.Id,r.Action,r.Serial);
    sprint.league.Prune(all);
-   ratings?.Bind(r.Id,r.Rider,r.Nick);sprint.Update(r,owner,now,all);sprint.Record(ratings,route);
-   if(pendingDamage.Remove(r.Id,out int priorDamage))contacts.Resume(r.Id,priorDamage);contacts.Update(all,r.Id,now,sprint.Contacts);contacts.Prune(all);Service(all,r,now);AssignBays(all);GroupTraffic(now);var raceNow=sprint.State(now,owner,r.Id);var data=BinaryWire.Encode(new Snapshot(13,r.Id,r.Seq,all,raceNow,sprint.league.Info(r.Id),World(r.Id) with {Top=ratings==null?null:r.Ranking<0?new Board(ratings.State.Server,-1,0,"",Array.Empty<Placing>()):ratings.View(r.Ranking),Mission=Mission(all,raceNow),Book=StoryFor(all,r.Id,now),Workshop=journey?.ServiceInfo(now),Payment=journey==null?null:Slip(r.Id),PayError=journey==null?null:payErrors.GetValueOrDefault(r.Id)},contacts.Get(r.Id,now),r.Serial,access,builds.TryGetValue(r.Id,out var done)&&Array.TrueForAll(done,v=>v!=null)?done[0].Version:0));
+   ratings?.Bind(r.Id,r.Rider,r.Nick);sprint.Update(r,owner,now,all);route=sprint.routeName;sprint.Record(ratings,route);
+   if(pendingDamage.Remove(r.Id,out int priorDamage))contacts.Resume(r.Id,priorDamage);contacts.Update(all,r.Id,now,sprint.Contacts);contacts.Prune(all);Service(all,r,now);AssignBays(all);GroupTraffic(now);var raceNow=sprint.State(now,owner,r.Id);var data=BinaryWire.Encode(new Snapshot(13,r.Id,r.Seq,all,raceNow,sprint.league.Info(r.Id),World(r.Id) with {Sky=sprint.sky,Top=ratings==null?null:r.Ranking<0?new Board(ratings.State.Server,-1,0,"",Array.Empty<Placing>()):ratings.View(r.Ranking),Mission=Mission(all,raceNow),Book=StoryFor(all,r.Id,now),Workshop=journey?.ServiceInfo(now),Payment=journey==null?null:Slip(r.Id),PayError=journey==null?null:payErrors.GetValueOrDefault(r.Id)},contacts.Get(r.Id,now),r.Serial,access,builds.TryGetValue(r.Id,out var done)&&Array.TrueForAll(done,v=>v!=null)?done[0].Version:0));
    frames.Send(socket,data,ep);
    var traffic=TrafficOwner(r.Id)==r.Id&&r.Cars!=null&&r.Cars.Length<=(states[r.Id].Zone==0?16:48)&&Array.TrueForAll(r.Cars,x=>x?.Valid()==true)?r.Cars:null;
    if(traffic!=null){
@@ -178,7 +178,7 @@ partial class Room:IDisposable{
   catch(Exception ex)when(ex is ArgumentException or IOException or InvalidDataException or UnauthorizedAccessException or FormatException or InvalidOperationException){Console.Error.WriteLine("Host: "+ex.GetType().Name);Environment.ExitCode=3;}
  }
  static void RunMain(string[] args){
-  if(args.FirstOrDefault()=="ranks"){RankingTest();MoveTest();return;}if(args.FirstOrDefault()=="load"){LoadTest(16);LoadTest(32);return;}if(args.FirstOrDefault()=="test"){Test();return;}
+  if(args.FirstOrDefault()=="battle"){Sprint.BattleTest();BattleUdp();return;}if(args.FirstOrDefault()=="ranks"){RankingTest();MoveTest();return;}if(args.FirstOrDefault()=="load"){LoadTest(16);LoadTest(32);return;}if(args.FirstOrDefault()=="test"){Test();return;}
   string key=Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(6));
   var file=Path.Combine(AppContext.BaseDirectory,"peers.txt");
   if(args.Length==3&&args[0]=="reserve"){RunSpare(args[1],args[2]);return;}
@@ -202,6 +202,8 @@ partial class Room:IDisposable{
    string id=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Environment.GetEnvironmentVariable("NR_ROOM_TITLE")??"Haruna")));
    room.journey=new Journey(Path.Combine(AppContext.BaseDirectory,"Campaign",id+".json"));
   }
+   room.sprint.Configure(room.journey==null,Environment.GetEnvironmentVariable("NR_ROOM_RACE"));
+  if(room.journey==null)room.sprint.sky=Clean(Environment.GetEnvironmentVariable("NR_ROOM_SKY")??"",64);
   try{room.ratings=new Ratings(Path.Combine(AppContext.BaseDirectory,"Rankings"),(dedicated?"D":"L")+"|"+room.Port+"|"+(room.journey==null?"MP":"COOP")+"|"+(Environment.GetEnvironmentVariable("NR_ROOM_TITLE")??"Haruna"));}catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or InvalidDataException){Console.Error.WriteLine("Rankings unavailable");}
   if(from!=null){if(!room.allowed.Contains(from)||from.Equals(room.local))throw new ArgumentException("Source not allowed");room.upstream=from;}
 

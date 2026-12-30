@@ -4,10 +4,12 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
+bool drag=args.Contains("--drag");
 var path=Path.GetFullPath(args[0]);string suite=Guid.NewGuid().ToString("N");
 Board Round(int port,bool play,bool swap,bool coop=false){
  var start=new ProcessStartInfo(path,"dedicated 127.0.0.1"){UseShellExecute=false,CreateNoWindow=true,RedirectStandardInput=true,RedirectStandardOutput=true,WorkingDirectory=Path.GetDirectoryName(path)};
  start.Environment["NR_ROOM_PORT"]=port.ToString();start.Environment["NR_ROOM_COOP"]=coop?"1":"0";start.Environment["NR_ROOM_TITLE"]=suite;start.Environment["NR_ROOM_DETACH"]="0";
+ if(drag){start.Environment["NR_ROOM_RACE"]="1";start.Environment["NR_ROOM_SKY"]="Storm";}
  using var p=Process.Start(start);
  try{
  var key=p.StandardOutput.ReadLine().Split(' ')[^1];
@@ -25,10 +27,23 @@ Board Round(int port,bool play,bool swap,bool coop=false){
  }
  Tick(44,a,a);
  if(!browser.Matches("127.0.0.1",key)||guest.Players.Length!=2||host.World.Top==null)throw new Exception("discovery or approval");
+ if(drag&&(host.Race.Rule!=(coop?0:1)||guest.World.Sky!=(coop?"":"Storm")))throw new Exception("rule isolation");
  if(play){
-  host.Command(1);Tick(14,b,a);host.Command(21);Tick(12,a,a);guest.Command(5);Tick(14,a,a);host.Command(2);Tick(234,a,a);
+  if(drag){
+   host.Ctl=new Control(End:b,Route:"Drag",Gates:new[]{a with{X=100},a with{X=200}}){Origin=a};
+   host.Command(13);Tick(18,a,a);
+   guest.Command(6);Tick(13,a,a);
+   if(host.Race.Ready.Contains(guest.Id))throw new Exception("decline");
+  }else{host.Command(1);Tick(14,b,a);host.Command(21);Tick(12,a,a);}
+  guest.Command(5);Tick(14,a,a);host.Command(2);Tick(234,a,a);
   if(host.Race.Results.Length!=2)throw new Exception("start");
-  Tick(18,swap?a:b,swap?b:a);Tick(48,b,b);
+  if(drag){
+   for(int i=1;i<=60;i++){
+    var lead=a with{X=Math.Min(300,6*i)};var chase=a with{X=5*i};
+    Tick(3,swap?chase:lead,swap?lead:chase);
+   }
+  }else Tick(18,swap?a:b,swap?b:a);
+  Tick(48,b,b);
   if(guest.World.Top.Rows.Length!=2||guest.World.Top.Rows[0].Ms<=0)throw new Exception("timing");
  }
  var board=host.World.Top;

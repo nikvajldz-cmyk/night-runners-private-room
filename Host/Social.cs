@@ -37,7 +37,7 @@ partial class Room{
    if(owner&&!sprint.Running&&r.Action==12&&ctl.Target!=null&&peers.ContainsKey(ctl.Target)&&ctl.Target!=r.Id){
     leader=ctl.Target;owner=false;hours=-1;weather=-1;
    }
-   if(owner&&!sprint.Running&&r.Action==13&&ctl.End?.Valid()==true)route=Clean(ctl.Route,48);
+   // Route names follow accepted checkpoints only.
    if(owner&&(r.Action==1&&!sprint.Running||r.Action==3))route="";
   }
   return owner;

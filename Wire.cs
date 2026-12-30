@@ -13,7 +13,7 @@ public record Member(string Id,Pose Car,string Nick,Drive State=null,int Damage=
  public static bool Valid(string n)=>n!=null && System.Text.RegularExpressions.Regex.IsMatch(n,@"\A[A-Za-z\u0410-\u044F\u0401\u04510-9_-]{1,16}\z");
 }
 public record Result(string Id,int Ms);
-public record Race(Pose Goal,int Countdown,bool Owner,Result[] Results,string[] Ready,bool Contact,int Votes,Pose Next,int Index,int Total,string Rival="",long Round=0,string EventId="",Pose GridPoint=null);
+public record Race(Pose Goal,int Countdown,bool Owner,Result[] Results,string[] Ready,bool Contact,int Votes,Pose Next,int Index,int Total,string Rival="",long Round=0,string EventId="",Pose GridPoint=null,int Rule=0,int Health=100,int OtherHealth=100,string Notice="");
 public record Snapshot(int V,string Id,long Seq,Member[] Players,Race Race,Score Stats,Shared World,Impact Hit,long Ack=0,AccessList Access=null,int BuildAck=0);
 public sealed class Client:IDisposable{
  UdpClient udp;

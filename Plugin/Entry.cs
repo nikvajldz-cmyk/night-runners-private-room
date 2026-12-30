@@ -189,6 +189,7 @@ public partial class Bridge:MonoBehaviour{
    if(v.z>0)GUI.Label(new Rect(v.x,Screen.height-v.y,160,25),title);
    Row(title+" "+(int)Vector3.Distance(source.position,goal)+" m");
    if(race.Results.Length==0)Row("Invitation: Num 5 join / 6 decline");
+   if(!InCampaign&&race.Rule==2&&Array.Exists(race.Results,x=>x.Id==link.Id&&x.Ms==-2))Row("HP "+race.Health+" / Rival "+race.OtherHealth);
    if(race.Countdown>0)Row("START "+(race.Countdown+999)/1000);
   }
   foreach(var m in link.Players){

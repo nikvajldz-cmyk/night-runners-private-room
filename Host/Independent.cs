@@ -23,7 +23,7 @@ partial class Room{
       liveProfile=action-4;
      }else if(action is 46 or 47)locked=action==47;
      else if(action!=1)continue;
-     var msg=JsonSerializer.SerializeToUtf8Bytes(new[]{local.ToString(),Port.ToString(),key,limitPlayers(),journey==null?"0":"1",Environment.GetEnvironmentVariable("NR_ROOM_TITLE")??"Haruna",locked?"1":"0",liveProfile.ToString()});
+     var msg=JsonSerializer.SerializeToUtf8Bytes(new[]{local.ToString(),Port.ToString(),key,limitPlayers(),journey==null?"0":"1",Environment.GetEnvironmentVariable("NR_ROOM_TITLE")??"Haruna",locked?"1":"0",liveProfile.ToString(),sprint.Rule.ToString(),sprint.sky});
      await pipe.WriteAsync(msg.AsMemory(),limit.Token);
     }catch(Exception e)when(e is IOException or OperationCanceledException){}
     finally{if(pipe.IsConnected)pipe.Disconnect();}

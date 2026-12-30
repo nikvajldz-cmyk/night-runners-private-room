@@ -143,22 +143,33 @@ public partial class Bridge{
     Label(18,78,660,"Route: "+(string.IsNullOrEmpty(world.Route)?"Custom sprint":world.Route)+"     Stake: "+world.Stake+"     Pot: "+link.Stats.Pool);
     bool readyHere=Array.IndexOf(race.Ready,link.Id)>=0;
     if(Btn(18,112,150,readyHere?"Ready OK":race.Goal==null?"Wait for finish":"Ready")){if(race.Goal!=null)link.Command(5);else Toast("Leader must mark finish first");}
-    if(!race.Owner)Label(18,155,660,race.Goal==null?"Waiting for leader to set finish":race.GridPoint==null?"Press Ready and join leader on road":"Start: "+(int)Vector3.Distance(source.position+offset,Point(race.GridPoint))+" m   |   Ready within 45 m");
+    if(!race.Owner)Label(18,155,660,race.Goal==null?"Waiting for leader to set finish":race.GridPoint==null?"Press Ready and join leader on road":"Start: "+(int)Vector3.Distance(source.position+offset,Point(race.GridPoint))+" m   |   Join within 15 m");
     if(Btn(176,112,150,"Decline / DNF"))link.Command(6);
     if(Btn(336,112,160,"Bet "+(link.Stats.Bet?"ON":"OFF")))link.Command(4);
+    if(!InCampaign){
+     string ruleName=race.Rule==1?"Драг":race.Rule==2?"Выживание":"Маршрут";
+     if(race.Owner){if(Btn(504,112,184,ruleName+"  ›"))link.Command(31);}
+     else Label(504,112,184,ruleName);
+     if(!string.IsNullOrEmpty(race.Notice))Label(18,361,665,race.Notice);
+    }
     if(race.Owner){
      if(Btn(18,156,142,"Scan routes"))ScanRoutes();
      if(routes.Length>0&&routes[routeIndex]){
       var r=routes[routeIndex];
-      if(Btn(169,156,340,r.Id+"   "+(int)r.Length+" m  >"))routeIndex=(routeIndex+1)%routes.Length;
+      if(Btn(169,156,340,"Трасса "+(routeIndex+1)+"/"+routes.Length+"   "+(int)r.Length+" m  >")){routeIndex=(routeIndex+1)%routes.Length;fromMetres=toMetres=0;}
       if(Btn(520,156,168,"Invite route"))InviteRoute();
-      if(r.TryGetWorldPose(0,out Vector3 at,out _))Label(20,190,655,"Distance to start "+(int)Vector3.Distance(at,source.position)+" m");
+      if(!InCampaign){
+       if(Btn(18,191,170,"Старт "+(int)fromMetres+" м")){fromMetres=fromMetres+50<r.Length-101?fromMetres+50:0;if(toMetres<=fromMetres+100)toMetres=0;}
+       if(Btn(193,191,175,"Финиш "+(toMetres==0?"конец":(int)toMetres+" м")))toMetres=toMetres<=fromMetres+100?fromMetres+150:toMetres+50;
+       if(toMetres>=r.Length)toMetres=0;
+      }
+      if(r.TryGetWorldPose(fromMetres,out Vector3 at,out _))Label(378,190,300,"До старта "+(int)Vector3.Distance(at,source.position)+" м");
      }else Label(174,157,480,"No routes? Mark finish first, then drive >100 m");
      if(Btn(18,228,151,"Mark finish"))link.Command(1);
-     if(Btn(177,228,130,"Mark start")){
+     if(race.Total==0&&Btn(177,228,130,"Mark start")){
       if(race.Goal==null||link.State.Zone!=0||Vector3.Distance(source.position+offset,Point(race.Goal))<=100)Toast("Set finish first, drive >100 m on road");else link.Command(21);
      }
-     if(Btn(311,228,100,"Start 5s")){if(race.Ready.Length<2||link.State.Zone!=0)Toast("Two ready drivers on road within 45 m");else link.Command(2);}
+     if(Btn(311,228,100,"Start 5s")){if(race.Ready.Length<2||link.State.Zone!=0)Toast("Two ready drivers on road within 15 m");else link.Command(2);}
      if(Btn(415,228,92,"Reset"))link.Command(3);
      if(Btn(511,228,172,"Change stake"))link.Command(14);
     }
@@ -189,6 +200,7 @@ public partial class Bridge{
    }
    if(tab==3){
     Label(20,82,650,"Clock   "+(clock?clock.ClockText:"-")+"    |    Traffic "+(world.TrafficOwner==link.Id?link.Outgoing?.Length:replicas.Count));
+    if(!InCampaign&&world.Sky!="")Label(20,108,660,"Небо • "+world.Sky);
     Label(20,132,660,"Участники   "+link.Players.Length+" / "+world.Limit+(RoomAddons.Graphics?"      Графика и погода   Del":""));
     if(race.Owner){
      if(Btn(20,260,260,"Contact "+(race.Contact?"ON":"OFF")))link.Command(7);

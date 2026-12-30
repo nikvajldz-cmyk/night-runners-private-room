@@ -9,7 +9,7 @@ partial class PanelRoom:Form{
  readonly string root=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../.."));
  FlowLayoutPanel box=new(){Dock=DockStyle.Fill,AutoScroll=true,FlowDirection=FlowDirection.TopDown,WrapContents=false,Padding=new Padding(12)};
  TextBox nick=new(){Text="Driver",MaxLength=16},code=new(){UseSystemPasswordChar=true},title=new(){Text="Haruna",MaxLength=30},log=new(){ReadOnly=true,Multiline=true,Height=80,ScrollBars=ScrollBars.Vertical};
- ComboBox climate=new(),role=new(),ip=new(),host=new(),preset=new(),mode=new();
+ ComboBox sky=new(),raceRule=new(),climate=new(),role=new(),ip=new(),host=new(),preset=new(),mode=new();
  NumericUpDown port=new(){Minimum=1024,Maximum=65535,Value=36747},cap=new(){Minimum=2,Maximum=32,Value=8};
  ComboBox accessMode=new();
  Button applyRoom=new(){Text="Применить на сервере"};
@@ -46,11 +46,11 @@ partial class PanelRoom:Form{
  Choice(ip,lab?new[]{"127.0.0.1"}:RoomLogin.Detect());
  Choice(mode,"Только локальные настройки","Общий профиль с согласия игроков");
  Choice(preset,"Original","Handycam","Street VHS","Worn Tape","Camcorder","Night Trip","Midnight");
- Choice(coop,"Обычный МП","Кампания · 2 игрока");
+ Choice(sky,"По игре","Ясно","Облачно","Пасмурно","Дождь","Гроза");Choice(raceRule,"От точки до точки","Драг","Выживание • HP");Choice(coop,"Обычный МП","Кампания · 2 игрока");
  Choice(accessMode,"Код и одобрение в F4","Закрыть новые заявки");
  applyRoom.Click+=(_,_)=>Safe(PushProfile);
- coop.SelectedIndexChanged+=(_,_)=>{if(coop.SelectedIndex==1){normalSize=cap.Value;cap.Value=2;cap.Enabled=false;}else{cap.Value=normalSize;cap.Enabled=true;}};
- Row("Подключение",role);Row("Режим игры",coop);Row("Мой адрес / UDP",ip,port);Row("Имя / мест",title,cap);Row("Сервер",run,stop);Row("Доступ",accessMode,applyRoom);Row("Приглашение",copy,scan);Row("Ник",nick);Row("IP хоста",host);Row("Код комнаты",code);var mods=new Button{Text="Mods · плагины и экспорт"};mods.Click+=(_,_)=>Safe(ModsWindow);var mus=new Button{Text="Music · библиотека"};mus.Click+=(_,_)=>Safe(MusicWindow);Row("Управление",mods,mus);Row("Модули",tape,music,spec);
+ coop.SelectedIndexChanged+=(_,_)=>{raceRule.Parent.Visible=coop.SelectedIndex==0&&role.SelectedIndex!=1;if(coop.SelectedIndex==1){normalSize=cap.Value;cap.Value=2;cap.Enabled=false;}else{cap.Value=normalSize;cap.Enabled=true;}};
+ Row("Подключение",role);Row("Режим игры",coop);Row("МП • гонка / небо",raceRule,sky);role.SelectedIndexChanged+=(_,_)=>raceRule.Parent.Visible=coop.SelectedIndex==0&&role.SelectedIndex!=1;Row("Мой адрес / UDP",ip,port);Row("Имя / мест",title,cap);Row("Сервер",run,stop);Row("Доступ",accessMode,applyRoom);Row("Приглашение",copy,scan);Row("Ник",nick);Row("IP хоста",host);Row("Код комнаты",code);var mods=new Button{Text="Mods · плагины и экспорт"};mods.Click+=(_,_)=>Safe(ModsWindow);var mus=new Button{Text="Music · библиотека"};mus.Click+=(_,_)=>Safe(MusicWindow);Row("Управление",mods,mus);Row("Модули",tape,music,spec);
  Row("Звук игры",stock);
  if(!lab||audioLab!=null){
  var audio=File.Exists(AudioFile)?File.ReadAllLines(AudioFile):Array.Empty<string>();
@@ -123,7 +123,7 @@ partial class PanelRoom:Form{
  ProcessStartInfo Info(string file){
  var p=new ProcessStartInfo(file){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=root};
  void Set(string k,string v)=>p.Environment["NR_ROOM_"+k]=v;
- Set("LOCKED",accessMode.SelectedIndex.ToString());Set("CLIMATE",climate.SelectedIndex.ToString());Set("TITLE",title.Text.Trim());Set("COOP",coop.SelectedIndex.ToString());Set("PORT",port.Value.ToString());Set("LIMIT",cap.Value.ToString());Set("IP",ip.Text);Set("NICK",nick.Text);Set("ROLE",role.SelectedIndex==0?"host":"join");Set("HOST",host.Text);Set("CODE",code.Text);Set("PRESET",preset.SelectedIndex.ToString());Set("TRACK",digest);
+ Set("SKY",coop.SelectedIndex==0?new[]{"","Clear","Cloudy","Overcast","Rain","Storm"}[sky.SelectedIndex]:"");Set("RACE",coop.SelectedIndex==0?raceRule.SelectedIndex.ToString():"0");Set("LOCKED",accessMode.SelectedIndex.ToString());Set("CLIMATE",climate.SelectedIndex.ToString());Set("TITLE",title.Text.Trim());Set("COOP",coop.SelectedIndex.ToString());Set("PORT",port.Value.ToString());Set("LIMIT",cap.Value.ToString());Set("IP",ip.Text);Set("NICK",nick.Text);Set("ROLE",role.SelectedIndex==0?"host":"join");Set("HOST",host.Text);Set("CODE",code.Text);Set("PRESET",preset.SelectedIndex.ToString());Set("TRACK",digest);
  if(!test&&music.Checked&&file!=Path.Combine(AppContext.BaseDirectory,"PrivateHost.exe"))Set("LIBRARY",new MusicFolders(root).Library);Set("MODS",inventory);Set("TAPE",tape.Checked?"1":"0");Set("VANILLA",!stock.Checked?"0":"1");Set("MUSIC",music.Checked?"1":"0");Set("SPEC",spec.Checked?"1":"0");foreach(string k in new[]{"FREE","AUDIO","VISUAL","WEATHER"})Set(k,mode.SelectedIndex.ToString());return p;
  }
  void StartServer(){
@@ -140,7 +140,7 @@ partial class PanelRoom:Form{
   else try{Stop();}catch(TimeoutException){Say("Сервер не подтвердил запуск. Проверьте его состояние.");}
   throw new Exception("Сервер не запущен. Проверьте занятость UDP-порта и адрес.");
  }
- host.Enabled=false;host.Text=ip.Text;code.Text=line.Result.Split(' ').Last();Say(title.Text+"  "+host.Text+"  UDP "+port.Value);ip.Enabled=port.Enabled=cap.Enabled=code.Enabled=false;
+ sky.Enabled=raceRule.Enabled=false;host.Enabled=false;host.Text=ip.Text;code.Text=line.Result.Split(' ').Last();Say(title.Text+"  "+host.Text+"  UDP "+port.Value);ip.Enabled=port.Enabled=cap.Enabled=code.Enabled=false;
  if(independent)PushProfile();
  if(independent)Say("Сервер продолжит работу после закрытия окна. Для завершения нажмите Остановить.");else if(!test)Watch(server);
  }
@@ -148,7 +148,7 @@ partial class PanelRoom:Form{
  try{while(await proc.StandardOutput.ReadLineAsync() is string line && proc==server&&!IsDisposed)Say(line);}
  catch(Exception e)when(e is IOException or InvalidOperationException){}
  }
- void Stop(){if(server==null)return;if(!server.HasExited){if(independent){Contact(server,"stop");}else server.StandardInput.Close();if(!server.WaitForExit(2500)){Say("Сервер завершает работу");return;}}server.Dispose();server=null;host.Enabled=true;role.Enabled=coop.Enabled=title.Enabled=true;ip.Enabled=port.Enabled=cap.Enabled=code.Enabled=true;cap.Enabled=coop.SelectedIndex==0;code.Clear();Say("Сервер остановлен");}
+ void Stop(){if(server==null)return;if(!server.HasExited){if(independent){Contact(server,"stop");}else server.StandardInput.Close();if(!server.WaitForExit(2500)){Say("Сервер завершает работу");return;}}server.Dispose();server=null;sky.Enabled=raceRule.Enabled=true;host.Enabled=true;role.Enabled=coop.Enabled=title.Enabled=true;ip.Enabled=port.Enabled=cap.Enabled=code.Enabled=true;cap.Enabled=coop.SelectedIndex==0;code.Clear();Say("Сервер остановлен");}
  internal Action<ProcessStartInfo> StartGame=p=>{using var launched=Process.Start(p)??throw new IOException("Не удалось запустить игру");};
  void Launch(bool offline){
  if(!test)SaveAudio();

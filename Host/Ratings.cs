@@ -78,6 +78,7 @@ sealed partial class Sprint{
   if(ratings==null||grid.Count<2||times.Count!=grid.Count||ratings.State.Last==eventId||goal==null)return;
   static string Cell(Pose p)=>FormattableString.Invariant($"{Math.Round(p.X/25)},{Math.Round(p.Y/25)},{Math.Round(p.Z/25)}");
   var path=Cell(gridPoint??grid.Values.First())+"|"+string.Join("|",gates.Select(Cell))+"|"+Cell(goal);
+  if(rule!=0){path=rule+"|"+path;label=(rule==1?"Drag ":"Survival ")+label;}
   ratings.Finish(eventId,Ratings.Hash(path)[..12],label,times);
  }
 }

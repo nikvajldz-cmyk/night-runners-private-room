@@ -18,7 +18,7 @@ public partial class Bridge{
  readonly System.Collections.Generic.HashSet<string> muted=new();
  bool hadInvite,leaderBefore;
  RaceRoute[] routes=Array.Empty<RaceRoute>();
- int routeIndex;
+ int routeIndex;float fromMetres,toMetres;
  [HideFromIl2Cpp] internal static bool Parking(GodConstant g){
   var w=g.floatingPoint_drivingScene;
   return w&&!w.leavingMeetspot&&((int)g.scene_currentType==GodConstant.Scene_currentType.MEETSPOT||w.IsInMeetspot);
@@ -31,7 +31,7 @@ public partial class Bridge{
   catch(Exception e){phoneInbox=false;Debug.Log("PrivateRoom phone unavailable "+e.GetType().Name);}
   Toast(sender+": "+text);
  }
- void EndWorld(){ClearAmbient();RestorePower();
+ void EndWorld(){StockSky("");ClearAmbient();RestorePower();
   chatSeen=0;chatReady=false;hadInvite=false;phoneInbox=false;
   if(sharedTime&&clock)clock.StopShared();sharedTime=false;CloseMenu();leaderBefore=false;lastZone=-1;
   if(lastSky>=0)RoomAddons.Weather?.Invoke(mode,power);lastSky=-1;
@@ -51,6 +51,7 @@ public partial class Bridge{
  }
  void ApplyWorld(){
   var w=link.World;if(w!=null)ImpactTick();
+  StockSky(!InCampaign&&link.Silence<3000?w?.Sky??"":"");
   if(w==null){if(sharedTime&&clock)clock.StopShared();sharedTime=false;lastSky=-1;return;}
 
   leaderBefore=link.Race.Owner;
@@ -114,18 +115,21 @@ public partial class Bridge{
  }
  void ScanRoutes(){
   routes=UnityEngine.Resources.FindObjectsOfTypeAll<RaceRoute>().Where(r=>r&&r.HasBakedPath&&r.Length>100).GroupBy(r=>r.Id).Select(g=>g.First()).OrderBy(r=>{if(source&&r.TryGetWorldPose(0,out Vector3 at,out _))return Vector3.Distance(source.position,at);return float.MaxValue;}).ToArray();
-  Debug.Log("PrivateRoom routes "+routes.Length);routeIndex=0;Toast(routes.Length==0?"No baked courses. Mark finish, then mark start.":"Routes: "+routes.Length);
+  Debug.Log("PrivateRoom routes "+routes.Length);routeIndex=0;fromMetres=toMetres=0;Toast(routes.Length==0?"No baked courses. Mark finish, then mark start.":"Routes: "+routes.Length);
  }
  void InviteRoute(){
   if(routes.Length==0||!routes[routeIndex])return;
   var r=routes[routeIndex];
-  if(!r.TryGetWorldPose(0,out Vector3 start,out _)||Vector3.Distance(source.position,start)>45){Toast("Go to route start");return;}
-  int n=Math.Clamp((int)(r.Length/160),2,32);
+  float begin=InCampaign?0:fromMetres,finish=InCampaign||toMetres==0?r.Length-.2f:toMetres;
+  if(link.State.Zone!=0||finish-begin<=100||finish>r.Length){Toast("Check road and finish >100 m");return;}
+  if(!r.TryGetWorldPose(begin,out Vector3 start,out _)||Vector3.Distance(source.position,start)>45){Toast("Go to route start");return;}
+  start+=offset;
+  int n=Math.Clamp((int)((finish-begin)/100),2,32);
   var gates=new LocalRoom.Pose[n];
   for(int i=0;i<=n;i++){
-   if(!r.TryGetWorldPose(Math.Min(r.Length-.2f,r.Length*(i+1)/(n+1)),out Vector3 at,out _))return;
+   if(!r.TryGetWorldPose(begin+(finish-begin)*(i+1)/(n+1),out Vector3 at,out _))return;
    at+=offset;var pose=new LocalRoom.Pose(at.x,at.y,at.z,0);
-   if(i<n)gates[i]=pose;else link.Ctl=link.Ctl with {End=pose,Gates=gates,Route=r.Id};
+   if(i<n)gates[i]=pose;else link.Ctl=link.Ctl with {Origin=new LocalRoom.Pose(start.x,start.y,start.z,0),End=pose,Gates=gates,Route="Route "+r.Id.Substring(0,Math.Min(6,r.Id.Length))+" "+(int)begin+"-"+(int)finish+"m"};
   }
   link.Command(13);
  }

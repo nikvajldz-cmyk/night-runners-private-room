@@ -33,27 +33,35 @@ sealed partial class Sprint {
    previous=r.Id;
    if(now>=resumeUntil&&!Running&&goal!=null){ready.Clear();ready.Add(previous);rival="";round++;league.ResetOffers();}
   }
-  if(now>=resumeUntil&&!Running&&rival!=""&&!all.Any(m=>m.Id==rival)){goal=null;rival="";ready.Clear();league.ResetOffers();}
+  if(now>=resumeUntil&&!Running&&rival!=""&&!all.Any(m=>m.Id==rival)){goal=null;routeName="";rival="";ready.Clear();league.ResetOffers();}
   votes.RemoveWhere(id=>!all.Any(m=>m.Id==id));if(now>=resumeUntil)ready.RemoveWhere(id=>!all.Any(m=>m.Id==id));
   foreach(var id in commands.Keys.Where(id=>!all.Any(m=>m.Id==id)).ToArray())commands.Remove(id);
   if(r.Serial>commands.GetValueOrDefault(r.Id)){
    commands[r.Id]=r.Serial;
+   if(owner&&r.Action==31&&!Running&&pvp){
+    rule=(rule+1)%3;ResetBattle();ready.Clear();if(goal!=null)ready.Add(r.Id);
+    grid.Clear();times.Clear();gate.Clear();league.ResetOffers();start=0;round++;
+   }
    if(r.Action==8 && !votes.Remove(r.Id))votes.Add(r.Id);
    if(owner&&r.Action==7||r.Action==8&&votes.Count>all.Length/2){contact=!contact;votes.Clear();}
-   if(owner&&r.Action==21&&!Running&&goal!=null&&(r.State?.Zone??0)==0&&D(goal,r.Car)>100)gridPoint=r.Car;
+   if(owner&&r.Action==21&&gates.Length>0)notice="Use route start selector";
+   if(owner&&r.Action==21&&gates.Length==0&&!Running&&goal!=null&&(r.State?.Zone??0)==0&&D(goal,r.Car)>100)gridPoint=r.Car;
    if(r.Action==5&&goal!=null&&Eligible(r.Id)&&!Running)ready.Add(r.Id);
    if(r.Action==6){ready.Remove(r.Id);if(grid.ContainsKey(r.Id))times.TryAdd(r.Id,-1);}
    if(owner&&!Running&&r.Action==15&&goal!=null){var id=r.Ctl?.Target??"";if(id==""||all.Any(m=>m.Id==id&&id!=r.Id)){rival=id;round++;ready.Clear();ready.Add(r.Id);league.ResetOffers();grid.Clear();times.Clear();start=0;}}
    if(owner&&r.Action==14)league.Cycle();
    bool course=r.Action==13&&r.Ctl?.End?.Valid()==true&&r.Ctl.Gates is {Length:>0 and <=32}&&r.Ctl.Gates.All(g=>g?.Valid()==true);
-   if(owner&&(r.Action==3||!Running&&(r.Action==1||course))){rival="";round++;gridPoint=course?r.Car:null;gate.Clear();league.ResetOffers();gates=course?r.Ctl.Gates:Array.Empty<Pose>();league.Cancel();ready.Clear();ready.Add(r.Id);goal=course?r.Ctl.End:r.Action==1?r.Car:null;start=0;times.Clear();grid.Clear();}
+   var origin=r.Ctl?.Origin??r.Car;
+   if(owner&&r.Action==13&&!Running&&(!course||!origin.Valid()||D(origin,r.Car)>45||!CheckRoute(origin,r.Ctl.Gates,r.Ctl.End)||(r.State?.Zone??0)!=0)){notice="Invalid road points";course=false;}
+   if(owner&&(r.Action==3||!Running&&(r.Action==1&&(r.State?.Zone??0)==0||course))){ResetBattle();rival="";round++;routeName=course?new string((r.Ctl.Route??"").Where(c=>!char.IsControl(c)&&c!=60&&c!=62).Take(48).ToArray()):"";gridPoint=course?origin:null;gate.Clear();league.ResetOffers();gates=course?r.Ctl.Gates:Array.Empty<Pose>();league.Cancel();ready.Clear();ready.Add(r.Id);goal=course?r.Ctl.End:r.Action==1?r.Car:null;start=0;times.Clear();grid.Clear();}
    if(owner&&(r.State?.Zone??0)==0&&(r.Action==2||r.Action==9) && goal!=null && (D(goal,r.Car)>100||gates.Any(g=>D(g,r.Car)>100)) && (gridPoint==null||D(gridPoint,r.Car)<45) && (start==0||now-start>600000||times.Count==grid.Count)){
     var near=r.Action==9?all.Where(m=>m.Id==r.Id).ToArray():all.Where(m=>(m.State?.Zone??0)==0&&Eligible(m.Id)&&ready.Contains(m.Id)&&D(m.Car,gridPoint??r.Car)<45).ToArray();
-    if(near.Length>=(r.Action==9?1:2)&&near.Any(m=>m.Id==r.Id)){if(r.Action==2)league.Begin(near.Select(m=>m.Id));samples.Clear();eventId=Guid.NewGuid().ToString("N");gate.Clear();start=now+5000;times.Clear();grid.Clear();foreach(var m in near)grid[m.Id]=m.Car;}
+    if(near.Length>=(r.Action==9?1:2)&&near.Any(m=>m.Id==r.Id)&&AcceptGrid(near,r.Car,r.Action)){ResetBattle();if(r.Action==2)league.Begin(near.Select(m=>m.Id));samples.Clear();eventId=Guid.NewGuid().ToString("N");gate.Clear();start=now+5000;times.Clear();grid.Clear();foreach(var m in near)grid[m.Id]=m.Car;}
    }
   }
   if(start==0)return;
   foreach(var id in grid.Keys)if(now>=resumeUntil&&!all.Any(m=>m.Id==id)||now-start>600000)times.TryAdd(id,-1);
+  BattleTick(now,all);
   league.Finish(times);
   if(!grid.TryGetValue(r.Id,out var from)||times.ContainsKey(r.Id))return;
   if(now<start && D(from,r.Car)>4)times[r.Id]=-1;
@@ -65,13 +73,14 @@ sealed partial class Sprint {
   }
 
   if(now>=start && !times.ContainsKey(r.Id)&&gate.GetValueOrDefault(r.Id)==gates.Length&&Crossed(goal,15,prev.pos,r.Car,now-prev.at))times[r.Id]=(int)(now-start);
+  BattleTick(now,all);
   league.Finish(times);
  }
  public void RestoreContacts(bool value)=>contact=value;
  public bool Contacts=>contact;
  public Race State(long now,bool owner,string id=""){
  int k=gate.GetValueOrDefault(id);
- return new(goal,start==0?0:(int)Math.Clamp(start-now,0,5000),owner,grid.Keys.Select(id=>new Result(id,times.GetValueOrDefault(id,-2))).ToArray(),ready.ToArray(),contact,votes.Count,k<gates.Length&&grid.ContainsKey(id)&&!times.ContainsKey(id)?gates[k]:null,k,gates.Length,rival,round,eventId,gridPoint);}
+ return new(goal,start==0?0:(int)Math.Clamp(start-now,0,5000),owner,grid.Keys.Select(id=>new Result(id,times.GetValueOrDefault(id,-2))).ToArray(),ready.ToArray(),contact,votes.Count,k<gates.Length&&grid.ContainsKey(id)&&!times.ContainsKey(id)?gates[k]:null,k,gates.Length,rival,round,eventId,gridPoint,rule,HP(id),HP(grid.Keys.FirstOrDefault(x=>x!=id)??""),notice);}
  public static void Test(){
   var race=new Sprint();var a=new Pose(0,0,0,0);var b=new Pose(300,0,0,0);
   var all=Enumerable.Range(0,8).Select(i=>new Member(i.ToString(),a,"P"+i)).ToArray();
